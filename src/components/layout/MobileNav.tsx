@@ -17,7 +17,8 @@ import {
   LayoutGrid,
   Headphones,
   Store,
-  DollarSign
+  DollarSign,
+  Bot
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ const navItems = [
   { icon: LayoutGrid, label: "יוצר קולאז׳", path: "/collage" },
   { icon: Headphones, label: "האזנה לקבוצות", path: "/group-listener" },
   { icon: Store, label: "סריקת חנות", path: "/store-scanner" },
+  { icon: Bot, label: "בוט אינסטגרם/פייסבוק", path: "/social-bot" },
   { icon: DollarSign, label: "דשבורד רווחים", path: "/earnings" },
   { icon: History, label: "היסטוריה", path: "/history" },
   { icon: Settings, label: "הגדרות", path: "/settings" },

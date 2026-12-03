@@ -622,6 +622,196 @@ export type Database = {
         }
         Relationships: []
       }
+      meta_automations: {
+        Row: {
+          button_text: string | null
+          created_at: string
+          id: string
+          is_active: boolean
+          keywords: string[]
+          link_url: string | null
+          opening_text: string | null
+          platform: string
+          post_caption: string | null
+          post_id: string
+          post_permalink: string | null
+          post_thumbnail: string | null
+          product_id: string | null
+          product_name: string | null
+          product_text: string | null
+          public_reply: string | null
+          require_follow: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          button_text?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          keywords?: string[]
+          link_url?: string | null
+          opening_text?: string | null
+          platform: string
+          post_caption?: string | null
+          post_id: string
+          post_permalink?: string | null
+          post_thumbnail?: string | null
+          product_id?: string | null
+          product_name?: string | null
+          product_text?: string | null
+          public_reply?: string | null
+          require_follow?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          button_text?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          keywords?: string[]
+          link_url?: string | null
+          opening_text?: string | null
+          platform?: string
+          post_caption?: string | null
+          post_id?: string
+          post_permalink?: string | null
+          post_thumbnail?: string | null
+          product_id?: string | null
+          product_name?: string | null
+          product_text?: string | null
+          public_reply?: string | null
+          require_follow?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meta_automations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meta_connections: {
+        Row: {
+          community_label: string | null
+          community_url: string | null
+          coupons_label: string | null
+          coupons_url: string | null
+          created_at: string
+          default_button_text: string | null
+          default_not_following_text: string | null
+          default_opening_text: string | null
+          default_product_text: string | null
+          default_public_reply: string | null
+          id: string
+          ig_user_id: string | null
+          ig_username: string | null
+          is_active: boolean
+          page_id: string
+          page_name: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          community_label?: string | null
+          community_url?: string | null
+          coupons_label?: string | null
+          coupons_url?: string | null
+          created_at?: string
+          default_button_text?: string | null
+          default_not_following_text?: string | null
+          default_opening_text?: string | null
+          default_product_text?: string | null
+          default_public_reply?: string | null
+          id?: string
+          ig_user_id?: string | null
+          ig_username?: string | null
+          is_active?: boolean
+          page_id: string
+          page_name?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          community_label?: string | null
+          community_url?: string | null
+          coupons_label?: string | null
+          coupons_url?: string | null
+          created_at?: string
+          default_button_text?: string | null
+          default_not_following_text?: string | null
+          default_opening_text?: string | null
+          default_product_text?: string | null
+          default_public_reply?: string | null
+          id?: string
+          ig_user_id?: string | null
+          ig_username?: string | null
+          is_active?: boolean
+          page_id?: string
+          page_name?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      meta_dm_log: {
+        Row: {
+          automation_id: string | null
+          comment_id: string
+          comment_text: string | null
+          commenter_id: string | null
+          commenter_name: string | null
+          created_at: string
+          error: string | null
+          id: string
+          platform: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          automation_id?: string | null
+          comment_id: string
+          comment_text?: string | null
+          commenter_id?: string | null
+          commenter_name?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          platform: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          automation_id?: string | null
+          comment_id?: string
+          comment_text?: string | null
+          commenter_id?: string | null
+          commenter_name?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          platform?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meta_dm_log_automation_id_fkey"
+            columns: ["automation_id"]
+            isOneToOne: false
+            referencedRelation: "meta_automations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           affiliate_link: string | null

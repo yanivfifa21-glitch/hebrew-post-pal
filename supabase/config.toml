@@ -65,3 +65,9 @@ verify_jwt = false
 
 [functions.rewrite-openai]
 verify_jwt = false
+
+[functions.meta-webhook]
+verify_jwt = false
+
+[functions.meta-admin]
+verify_jwt = false

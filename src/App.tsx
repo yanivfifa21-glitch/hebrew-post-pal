@@ -21,6 +21,7 @@ import EarningsDashboard from "./pages/EarningsDashboard";
 import Auth from "./pages/Auth";
 import ResetPassword from "./pages/ResetPassword";
 import Admin from "./pages/Admin";
+import SocialBot from "./pages/SocialBot";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -48,6 +49,7 @@ const App = () => (
           <Route path="/collage" element={<AuthGuard><CollageGenerator /></AuthGuard>} />
           <Route path="/group-listener" element={<AuthGuard><GroupListener /></AuthGuard>} />
           <Route path="/store-scanner" element={<AuthGuard><StoreScanner /></AuthGuard>} />
+          <Route path="/social-bot" element={<AuthGuard><SocialBot /></AuthGuard>} />
           <Route path="/earnings" element={<AuthGuard><EarningsDashboard /></AuthGuard>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
