@@ -1,0 +1,23 @@
+{
+  "name": "SETFREQ",
+  "timezone": "America/New_York",
+  "language": "en",
+  "category_id": "10",
+  "made_for_kids": false,
+  "contains_synthetic_media": true,
+  "default_tags": [
+    "gym music",
+    "workout music",
+    "phonk",
+    "dark phonk",
+    "industrial techno",
+    "gym motivation",
+    "SETFREQ"
+  ],
+  "description_footer": "SETFREQ - LOCK IN. TURN UP.\nAll music is original and created for SETFREQ.\n\n#gymmusic #phonk #workoutmusic",
+  "min_lead_hours": 2,
+  "schedule": {
+    "long": [{"day": "thu", "time": "17:00"}],
+    "short": [{"day": "tue", "time": "12:00"}, {"day": "sat", "time": "12:00"}]
+  }
+}
