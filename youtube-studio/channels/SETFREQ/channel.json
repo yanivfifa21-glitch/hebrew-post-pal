@@ -14,10 +14,35 @@
     "gym motivation",
     "SETFREQ"
   ],
-  "description_footer": "SETFREQ - LOCK IN. TURN UP.\nAll music is original and created for SETFREQ.\n\n#gymmusic #phonk #workoutmusic",
+  "description_footer": "SETFREQ - LOCK IN. TURN UP.\nOriginal music created for SETFREQ.\n\n#gymmusic #phonk #workoutmusic",
   "min_lead_hours": 2,
   "schedule": {
-    "long": [{"day": "thu", "time": "17:00"}],
-    "short": [{"day": "tue", "time": "12:00"}, {"day": "sat", "time": "12:00"}]
+    "long": [
+      {
+        "day": "thu",
+        "time": "17:00"
+      }
+    ],
+    "short": [
+      {
+        "day": "tue",
+        "time": "12:00"
+      },
+      {
+        "day": "sat",
+        "time": "12:00"
+      }
+    ]
+  },
+  "handle": "@SETFREQ",
+  "slogan": "LOCK IN. TURN UP.",
+  "brand_brief": "brand.md",
+  "used_titles": "used_titles.json",
+  "mix_rules": {
+    "visual": "one static cover image for the whole video",
+    "crossfade_seconds": 6,
+    "target_lufs": -14,
+    "target_minutes": 60,
+    "approve_tracklist_before_export": true
   }
 }
