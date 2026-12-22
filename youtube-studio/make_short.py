@@ -23,8 +23,7 @@ SHOTS = [
     ("incline", 1.0, .58, 4, [("NO", 320, WHITE), ("EXCUSES", 250, GREEN)]),
     ("Boxer", 0.3, .22, 2, [("17,000+", 270, GREEN), ("PLAYS", 270, WHITE)]),
     ("ropes", 4.6, .52, 2, [("17,000+", 270, GREEN), ("PLAYS", 270, WHITE)]),
-    ("deadlift", 4.4, .47, 8, [("SUBSCRIBE", 230, GREEN), ("@SETFREQ", 190, WHITE),
-                              ("ROAD TO 1,000", 125, WHITE)]),
+    ("deadlift", 4.4, .47, 8, [("SUBSCRIBE", 230, GREEN), ("@SETFREQ", 190, WHITE)]),
 ]
 
 
