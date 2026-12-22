@@ -1,6 +1,6 @@
 """Vertical 9:16 Short from landscape gym clips, cut on the beat.
 
-python3 make_short.py CLIPS_DIR FONT.ttf OUT.mp4 [--music song.mp3 --start 62.5 --bpm 140]
+python3 make_short.py CLIPS_DIR FONT.ttf OUT.mp4 [--cover thumb.jpg] [--music song.mp3 --start 62.5 --bpm 140]
 Without --music the clips' own gym sounds are used.
 """
 import argparse
@@ -28,9 +28,12 @@ SHOTS = [
 ]
 
 
-def text_png(lines, font, path):
+def text_png(lines, font, path, cover=None):
     img = Image.new("RGBA", (W, H))
     d = ImageDraw.Draw(img)
+    if cover:  # the full mix's thumbnail, so viewers recognise it on the channel
+        img.paste(Image.open(cover).convert("RGB").resize((820, 461)), (90, 290))
+        d.rectangle((90, 290, 910, 751), outline="white", width=6)
     y = 800  # below the faces, above the Shorts caption; 820px wide clears the right-hand buttons
     for text, size, colour in lines:
         f = ImageFont.truetype(font, size)
@@ -45,6 +48,7 @@ def main():
     p.add_argument("clips")
     p.add_argument("font")
     p.add_argument("out")
+    p.add_argument("--cover")
     p.add_argument("--music")
     p.add_argument("--start", type=float, default=0)
     p.add_argument("--bpm", type=float, default=140)
@@ -63,7 +67,7 @@ def main():
             clip = next(Path(a.clips).glob(f"*{name}*.mp4"))
             dur = (cuts[i + 1] - cuts[i]) / FPS
             png = f"{tmp}/{i}.png"
-            text_png(lines, a.font, png)
+            text_png(lines, a.font, png, a.cover if lines[-1][0] == "PLAYS" else None)
             cmd += ["-ss", str(ss), "-t", str(dur), "-i", str(clip), "-loop", "1", "-t", str(dur), "-i", png]
             v, t = 2 * i, 2 * i + 1
             zoom = "(1+0.14*exp(-t*9)+0.02*t)"
