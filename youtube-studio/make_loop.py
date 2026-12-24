@@ -31,8 +31,7 @@ HOOK = [
     ("6390166", 3.0, 1, []),
     ("6702515", 1.6, 4, [("LOCK IN.", 250, WHITE)]),
     ("5319759", 5.0, 4, [("LOCK IN.", 250, WHITE), ("TURN UP.", 250, GREEN)]),
-    ("4367541", 6.0, 4, [("SETFREQ", 330, GREEN)]),
-    ("10441577", 7.0, 4, [("SETFREQ", 330, GREEN)]),
+    ("subscribe", 0, 8, []),  # from make_subscribe.py, same --bpm
 ]
 FILL = f"fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},setsar=1"
 ENC = ["-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
