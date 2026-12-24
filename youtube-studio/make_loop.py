@@ -1,7 +1,7 @@
-"""45-60 minute workout video: a fast hook, then the loop footage reshuffled on every pass.
+"""45-60 minute workout video: a fast hook, then the clips reshuffled on every pass.
 
-python3 make_loop.py LOOP.mp4 FONT.ttf OUT.mp4 (--music mix.mp3 | --minutes 45) [--bpm 140]
-With --music the video is exactly as long as the music.
+python3 make_loop.py CLIPS_DIR FONT.ttf OUT.mp4 (--music mix.mp3 | --minutes 45) [--bpm 140]
+The clips are listed in channels/SETFREQ/pexels_clips.txt. With --music the video is exactly as long as the music.
 """
 import argparse
 import os
@@ -15,27 +15,26 @@ from PIL import Image, ImageDraw, ImageFont
 
 W, H, FPS = 1920, 1080, 30
 GREEN, WHITE = (57, 255, 20), (255, 255, 255)
-SHOT = 12          # the loop footage changes shot every 12 seconds
-SEG = 170          # frames per cut in the body, two cuts from each shot
-# phone in hand, bright studio with 1 kg dumbbells, resting, stretching, garden, empty treadmills
-SKIP = {3, 6, 7, 8, 15, 23, 26, 27}
+SEG = 170          # frames per cut in the body
+PER_CLIP = 4       # most cuts taken from one clip
 
-# shot number in the loop, second inside the shot, beats, text lines (text, size, colour)
+# clip, second inside it, beats, text lines (text, size, colour)
 HOOK = [
-    (14, 3.0, 2, [("PHONE", 250, WHITE), ("DOWN", 250, GREEN)]),
-    (17, 2.3, 2, [("PHONE", 250, WHITE), ("DOWN", 250, GREEN)]),
-    (25, 3.5, 2, [("VOLUME", 250, WHITE), ("UP", 250, GREEN)]),
-    (11, 9.0, 2, [("VOLUME", 250, WHITE), ("UP", 250, GREEN)]),
-    (18, 2.0, 4, [("NO SKIPS", 250, WHITE), ("NO EXCUSES", 250, GREEN)]),
-    (31, 3.5, 1, []),
-    (19, 2.0, 1, []),
-    (12, 3.0, 1, []),
-    (32, 7.0, 1, []),
-    (20, 1.0, 4, [("LOCK IN.", 250, WHITE)]),
-    (21, 5.0, 4, [("LOCK IN.", 250, WHITE), ("TURN UP.", 250, GREEN)]),
-    (5, 3.0, 4, [("SETFREQ", 330, GREEN)]),
-    (25, 7.0, 4, [("SETFREQ", 330, GREEN)]),
+    ("6388436", 4.0, 2, [("PHONE", 250, WHITE), ("DOWN", 250, GREEN)]),
+    ("4806570", 2.0, 2, [("PHONE", 250, WHITE), ("DOWN", 250, GREEN)]),
+    ("5319099", 6.0, 2, [("VOLUME", 250, WHITE), ("UP", 250, GREEN)]),
+    ("4438088", 2.0, 2, [("VOLUME", 250, WHITE), ("UP", 250, GREEN)]),
+    ("5319755", 7.0, 4, [("NO SKIPS", 250, WHITE), ("NO EXCUSES", 250, GREEN)]),
+    ("5320001", 6.0, 1, []),
+    ("5320004", 4.0, 1, []),
+    ("4804853", 3.5, 1, []),
+    ("6390166", 3.0, 1, []),
+    ("6702515", 1.6, 4, [("LOCK IN.", 250, WHITE)]),
+    ("5319759", 5.0, 4, [("LOCK IN.", 250, WHITE), ("TURN UP.", 250, GREEN)]),
+    ("4367541", 6.0, 4, [("SETFREQ", 330, GREEN)]),
+    ("10441577", 7.0, 4, [("SETFREQ", 330, GREEN)]),
 ]
+FILL = f"fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},setsar=1"
 ENC = ["-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
        "-r", str(FPS), "-video_track_timescale", "15360", "-threads", "2"]
 
@@ -58,6 +57,7 @@ def text_png(lines, font, path):
     for (text, _, colour), f, h in zip(lines, fonts, boxes):
         d.text((90, y), text, font=f, fill=colour, anchor="lt", stroke_width=12, stroke_fill="black")
         y += h + 50
+    d.text((W - 40, H - 35), "SETFREQ", font=ImageFont.truetype(font, 48), fill=GREEN, anchor="rb")
     img.save(path)
 
 
@@ -76,7 +76,7 @@ def playlist(pool, count, rng):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("loop")
+    p.add_argument("clips")
     p.add_argument("font")
     p.add_argument("out")
     p.add_argument("--music")
@@ -94,29 +94,33 @@ def main():
     if total < cuts[-1] + SEG:
         p.error("too short: the hook alone is %.0f seconds" % (cuts[-1] / FPS))
 
-    pool = [(n, n * SHOT + off) for n in range(int(duration(a.loop) // SHOT))
-            if n not in SKIP for off in (0.3, 6.1)]
+    pool = []
+    for clip in sorted(Path(a.clips).glob("*.mp4")):
+        fits = min(PER_CLIP, int((duration(clip) - 0.2) * FPS / (SEG + 3)))
+        pool += [(clip.stem, 0.1 + k * (SEG + 3) / FPS) for k in range(fits)]
 
     # beside the output: a 60 minute render needs several GB, which /tmp may not have
     with tempfile.TemporaryDirectory(dir=Path(a.out).resolve().parent) as tmp:
+        text_png([], a.font, f"{tmp}/logo.png")
+
         def hook(i):
-            shot, ss, _, lines = HOOK[i]
+            clip, ss, _, lines = HOOK[i]
             frames = cuts[i + 1] - cuts[i]
             text_png(lines, a.font, f"{tmp}/t{i}.png")
             zoom = "(1+0.16*exp(-t*9)+0.02*t)"
             new = i == 0 or HOOK[i - 1][3] != lines
             pop = "50*exp(-t*14)" if new and i else "0"
-            run("-ss", shot * SHOT + ss, "-i", a.loop, "-loop", 1, "-i", f"{tmp}/t{i}.png", "-filter_complex",
-                f"[0:v]fps={FPS},scale=w='2*trunc({W}*{zoom}/2)':h='2*trunc({H}*{zoom}/2)':eval=frame:flags=lanczos,"
+            run("-ss", ss, "-i", f"{a.clips}/{clip}.mp4", "-loop", 1, "-i", f"{tmp}/t{i}.png", "-filter_complex",
+                f"[0:v]{FILL},scale=w='2*trunc({W}*{zoom}/2)':h='2*trunc({H}*{zoom}/2)':eval=frame:flags=lanczos,"
                 f"crop={W}:{H},unsharp=5:5:0.6,eq=contrast=1.1:gamma=1.15,setsar=1[b];"
                 f"[b][1:v]overlay=0:'{pop}',format=yuv420p[v]",
                 "-map", "[v]", "-frames:v", frames, *ENC, f"{tmp}/h{i}.mp4")
 
         def segment(seg, name, frames=SEG, fade=0):
             end = f",fade=t=out:st={(frames - fade) / FPS}:d={fade / FPS}" if fade else ""
-            run("-ss", seg[1], "-i", a.loop, "-vf",
-                f"fps={FPS},scale={W}:{H}:flags=lanczos,unsharp=5:5:0.5,setsar=1{end},format=yuv420p",
-                "-frames:v", frames, *ENC, f"{tmp}/{name}.mp4")
+            run("-ss", seg[1], "-i", f"{a.clips}/{seg[0]}.mp4", "-i", f"{tmp}/logo.png", "-filter_complex",
+                f"[0:v]{FILL},eq=contrast=1.06:saturation=0.85[b];[b][1:v]overlay=0:0{end},format=yuv420p[v]",
+                "-map", "[v]", "-frames:v", frames, *ENC, f"{tmp}/{name}.mp4")
 
         full, rest = divmod(total - cuts[-1], SEG)
         order = playlist(pool, full + 1, random.Random(1))
