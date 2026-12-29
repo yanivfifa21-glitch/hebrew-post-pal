@@ -5,6 +5,7 @@ python3 make_titles.py VIDEO.mp4 FONT.ttf CLIPS_DIR SHOTS.json [--bpm 128] [--st
 SHOTS.json: [{"name": "t1", "at": 12.0, "beats": 6, "left": "45", "right": "MIN",
               "box": [70, 130, 1850, 720], "gap": [780, 1130]}, ...]
 box = where the words sit, gap = the space between them where the athlete stands.
+Optional "extra": [[x0, y0, x1, y1], ...] = areas cut out a second time up close, for plates the full frame misses.
 Writes CLIPS_DIR/<name>.mp4 for make_loop.py. --still writes one <name>.jpg each, to check the layout quickly.
 """
 import argparse
@@ -98,7 +99,11 @@ def main():
         for i in ([n // 2] if a.still else range(len(pics))):
             pic = pics[i]
             if last is None or not np.array_equal(pic, last):  # 24 fps footage repeats frames at 30
-                who = np.asarray(remove(Image.fromarray(pic), session=session, only_mask=True), np.float32)[..., None] / 255
+                who = np.zeros((H, W, 1), np.float32)
+                for l, t, r, b in [(0, 0, W, H), *shot.get("extra", [])]:
+                    part = remove(Image.fromarray(pic[t:b, l:r]), session=session, only_mask=True)
+                    part = np.asarray(part, np.float32)[..., None] / 255
+                    who[t:b, l:r] = np.maximum(who[t:b, l:r], part)
                 who = np.clip((who - 0.25) * 2, 0, 1)
                 last = pic
             back = pic.astype(np.float32) / 255

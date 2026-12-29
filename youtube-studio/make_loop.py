@@ -2,8 +2,12 @@
 
 python3 make_loop.py CLIPS_DIR FONT.ttf OUT.mp4 (--music mix.mp3 | --minutes 45) [--bpm 140]
 The clips are listed in channels/SETFREQ/pexels_clips.txt. With --music the video is exactly as long as the music.
+--hook FILE.json   another hook, as a list like HOOK below; a 5th value true = no zoom punch. --beat0 S = second of the first beat in the music.
+--shots FILE.json  [[clip, start, end], ...]: play these whole shots instead of slicing every clip,
+                   mirrored on every second pass. For one finished video that is cut into its own shots.
 """
 import argparse
+import json
 import os
 import random
 import subprocess
@@ -73,6 +77,26 @@ def playlist(pool, count, rng):
     return out[:count]
 
 
+def shot_order(shots, frames):
+    """Whole shots filling exactly `frames`: a list of (shot index, mirrored, frames)."""
+    for seed in range(1000):
+        rng, out, left, turn = random.Random(seed), [], frames, 0
+        while left:
+            idx = list(range(len(shots)))
+            rng.shuffle(idx)
+            if out and shots[idx[0]][:2] == shots[out[-1][0]][:2]:
+                idx.reverse()
+            for i in idx:
+                n = min(left, shots[i][2])
+                if n:
+                    out.append((i, turn % 2, n))
+                    left -= n
+            turn += 1
+        if out[-1][2] >= 4 * FPS:  # room for the closing fade
+            return out
+    raise SystemExit("no order ends on a long enough shot")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("clips")
@@ -81,63 +105,81 @@ def main():
     p.add_argument("--music")
     p.add_argument("--minutes", type=float)
     p.add_argument("--bpm", type=float, default=140)
+    p.add_argument("--beat0", type=float, default=0)
+    p.add_argument("--hook")
+    p.add_argument("--shots")
+    p.add_argument("--crf", default="20")
+    p.add_argument("--preset", default="veryfast")
     a = p.parse_args()
+    hook_list = json.loads(Path(a.hook).read_text()) if a.hook else HOOK
+    enc = [a.crf if v == "20" else a.preset if v == "veryfast" else v for v in ENC]
+    # a finished video keeps its own colours
+    hook_look, body_look = (("eq=contrast=1.05:gamma=1.05", "unsharp=5:5:0.5") if a.shots else
+                            ("eq=contrast=1.1:gamma=1.15", "eq=contrast=1.06:saturation=0.85"))
     if not (a.music or a.minutes):
         p.error("give --music or --minutes")
     total = round((a.minutes * 60 if a.minutes else duration(a.music)) * FPS)
 
     beats, cuts = 0, [0]  # measured from zero, so rounding never drifts off the beat
-    for s in HOOK:
+    for s in hook_list:
         beats += s[2]
-        cuts.append(round(beats * 60 / a.bpm * FPS))
+        cuts.append(round((a.beat0 + beats * 60 / a.bpm) * FPS))
     if total < cuts[-1] + SEG:
         p.error("too short: the hook alone is %.0f seconds" % (cuts[-1] / FPS))
 
-    pool = []
-    for clip in sorted(Path(a.clips).glob("*.mp4")):
-        fits = min(PER_CLIP, int((duration(clip) - 0.2) * FPS / (SEG + 3)))
-        pool += [(clip.stem, 0.1 + k * (SEG + 3) / FPS) for k in range(fits)]
+    body = total - cuts[-1]
+    if a.shots:  # one frame of margin at both ends, so no neighbouring shot flashes in
+        pool = [(c, s + 1 / FPS, int((e - s) * FPS) - 2) for c, s, e in json.loads(Path(a.shots).read_text())]
+        order = [(*pool[i][:2], flip, n) for i, flip, n in shot_order(pool, body)]
+    else:
+        pool = []
+        for clip in sorted(Path(a.clips).glob("*.mp4")):
+            fits = min(PER_CLIP, int((duration(clip) - 0.2) * FPS / (SEG + 3)))
+            pool += [(clip.stem, 0.1 + k * (SEG + 3) / FPS) for k in range(fits)]
+        full, rest = divmod(body, SEG)
+        order = [(*s, 0, SEG) for s in playlist(pool, full + 1, random.Random(1))]
+        order[-1] = (*order[-1][:3], rest)
+        order = order if rest else order[:-1]
 
     # beside the output: a 60 minute render needs several GB, which /tmp may not have
     with tempfile.TemporaryDirectory(dir=Path(a.out).resolve().parent) as tmp:
         text_png([], a.font, f"{tmp}/logo.png")
 
         def hook(i):
-            clip, ss, _, lines = HOOK[i]
+            clip, ss, _, lines, *still = hook_list[i]
             frames = cuts[i + 1] - cuts[i]
             text_png(lines, a.font, f"{tmp}/t{i}.png")
-            zoom = "(1+0.16*exp(-t*9)+0.02*t)"
-            new = i == 0 or HOOK[i - 1][3] != lines
+            zoom = "1" if still else "(1+0.16*exp(-t*9)+0.02*t)"
+            new = i == 0 or hook_list[i - 1][3] != lines
             pop = "50*exp(-t*14)" if new and i else "0"
             run("-ss", ss, "-i", f"{a.clips}/{clip}.mp4", "-loop", 1, "-i", f"{tmp}/t{i}.png", "-filter_complex",
                 f"[0:v]{FILL},scale=w='2*trunc({W}*{zoom}/2)':h='2*trunc({H}*{zoom}/2)':eval=frame:flags=lanczos,"
-                f"crop={W}:{H},unsharp=5:5:0.6,eq=contrast=1.1:gamma=1.15,setsar=1[b];"
+                f"crop={W}:{H},unsharp=5:5:0.6,{hook_look},setsar=1[b];"
                 f"[b][1:v]overlay=0:'{pop}',format=yuv420p[v]",
-                "-map", "[v]", "-frames:v", frames, *ENC, f"{tmp}/h{i}.mp4")
+                "-map", "[v]", "-frames:v", frames, *enc, f"{tmp}/h{i}.mp4")
 
-        def segment(seg, name, frames=SEG, fade=0):
+        def segment(seg, name, fade=0):
+            clip, ss, flip, frames = seg
             end = f",fade=t=out:st={(frames - fade) / FPS}:d={fade / FPS}" if fade else ""
-            run("-ss", seg[1], "-i", f"{a.clips}/{seg[0]}.mp4", "-i", f"{tmp}/logo.png", "-filter_complex",
-                f"[0:v]{FILL},eq=contrast=1.06:saturation=0.85[b];[b][1:v]overlay=0:0{end},format=yuv420p[v]",
-                "-map", "[v]", "-frames:v", frames, *ENC, f"{tmp}/{name}.mp4")
+            run("-ss", ss, "-i", f"{a.clips}/{clip}.mp4", "-i", f"{tmp}/logo.png", "-filter_complex",
+                f"[0:v]{FILL}{',hflip' if flip else ''},{body_look}[b];[b][1:v]overlay=0:0{end},format=yuv420p[v]",
+                "-map", "[v]", "-frames:v", frames, *enc, f"{tmp}/{name}.mp4")
 
-        full, rest = divmod(total - cuts[-1], SEG)
-        order = playlist(pool, full + 1, random.Random(1))
+        last = order.pop()
+        unique = list(dict.fromkeys(order))
         with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) // 2)) as ex:
-            jobs = [ex.submit(hook, i) for i in range(len(HOOK))]
-            jobs += [ex.submit(segment, s, f"s{pool.index(s)}") for s in dict.fromkeys(order[:full])]
-            if rest:
-                jobs.append(ex.submit(segment, order[full], "end", rest, min(rest, 60)))
+            jobs = [ex.submit(hook, i) for i in range(len(hook_list))]
+            jobs += [ex.submit(segment, s, f"s{i}") for i, s in enumerate(unique)]
+            jobs.append(ex.submit(segment, last, "end", min(last[3], 60)))
             for j in jobs:
                 j.result()
 
-        names = [f"h{i}" for i in range(len(HOOK))] + [f"s{pool.index(s)}" for s in order[:full]]
-        names += ["end"] if rest else []
+        names = [f"h{i}" for i in range(len(hook_list))] + [f"s{unique.index(s)}" for s in order] + ["end"]
         Path(tmp, "list.txt").write_text("".join(f"file '{n}.mp4'\n" for n in names))
         audio = ["-i", a.music, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "320k"] if a.music else []
         run("-f", "concat", "-safe", 0, "-i", f"{tmp}/list.txt", *audio, "-c:v", "copy",
             "-t", total / FPS, "-movflags", "+faststart", a.out)
-    print(f"{a.out}: {total / FPS:.2f}s, {len(pool)} different cuts")
+    print(f"{a.out}: {total / FPS:.2f}s, {len(unique) + 1} different cuts")
 
 
 if __name__ == "__main__":
