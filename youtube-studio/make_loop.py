@@ -5,6 +5,7 @@ The clips are listed in channels/SETFREQ/pexels_clips.txt. With --music the vide
 --hook FILE.json   another hook, as a list like HOOK below; a 5th value true = no zoom punch. --beat0 S = second of the first beat in the music.
 --shots FILE.json  [[clip, start, end], ...]: play these whole shots instead of slicing every clip,
                    mirrored on every second pass. For one finished video that is cut into its own shots.
+--remind S         with --shots: play CLIPS_DIR/subscribe.mp4 again at the first cut after second S.
 """
 import argparse
 import json
@@ -108,6 +109,7 @@ def main():
     p.add_argument("--beat0", type=float, default=0)
     p.add_argument("--hook")
     p.add_argument("--shots")
+    p.add_argument("--remind", type=float)
     p.add_argument("--crf", default="20")
     p.add_argument("--preset", default="veryfast")
     a = p.parse_args()
@@ -130,7 +132,13 @@ def main():
     body = total - cuts[-1]
     if a.shots:  # one frame of margin at both ends, so no neighbouring shot flashes in
         pool = [(c, s + 1 / FPS, int((e - s) * FPS) - 2) for c, s, e in json.loads(Path(a.shots).read_text())]
-        order = [(*pool[i][:2], flip, n) for i, flip, n in shot_order(pool, body)]
+        again = round(duration(f"{a.clips}/subscribe.mp4") * FPS) - 1 if a.remind else 0
+        order = [(*pool[i][:2], flip, n) for i, flip, n in shot_order(pool, body - again)]
+        if a.remind:
+            at, k = cuts[-1], 0
+            while at < a.remind * FPS and k < len(order) - 1:
+                at, k = at + order[k][3], k + 1
+            order.insert(k, ("subscribe", 0, 0, again))
     else:
         pool = []
         for clip in sorted(Path(a.clips).glob("*.mp4")):
