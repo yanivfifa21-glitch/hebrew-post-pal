@@ -209,6 +209,7 @@ VOLTAGE
 DONT SLEEP
 REDLINE
 IMMORTAL
+PURE POWER
 
 This list is not necessarily exhaustive.
 
