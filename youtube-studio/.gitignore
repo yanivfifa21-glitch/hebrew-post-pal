@@ -1,0 +1,9 @@
+secrets/
+.venv/
+__pycache__/
+*.tmp
+channels/*/projects/*/render/
+channels/*/projects/*/audio/
+channels/*/projects/*/clips/
+channels/*/projects/*/images/
+channels/*/projects/*/thumbnail.*
